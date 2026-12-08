@@ -118,45 +118,26 @@
       </div>
 
       @if (store.isFabmisr()) {
-        <div class="mt-5 grid gap-5 sm:grid-cols-2">
-          <div>
-            <span class="field-label">نظام التمويل</span>
-            <div class="segmented grid-cols-2" role="group" aria-label="نظام تمويل FABMISR">
-              @for (program of fabmisrPrograms; track program.id) {
-                <button
-                  type="button"
-                  class="segmented-item num"
-                  [class.segmented-item-active]="store.fabmisrProgram() === program.id"
-                  [attr.aria-pressed]="store.fabmisrProgram() === program.id"
-                  (click)="selectFabmisrProgram(program.id)"
-                >
-                  {{ program.label }}
-                </button>
-              }
-            </div>
-          </div>
-
-          <div>
-            <span class="field-label">خيار التأمين</span>
-            <div class="segmented grid-cols-2" role="group" aria-label="خيار التأمين">
-              @for (insurance of fabmisrInsuranceOptions; track insurance.id) {
-                <button
-                  type="button"
-                  class="segmented-item px-1 py-2 text-center leading-snug"
-                  [class.segmented-item-active]="store.fabmisrInsurance() === insurance.id"
-                  [attr.aria-pressed]="store.fabmisrInsurance() === insurance.id"
-                  (click)="selectFabmisrInsurance(insurance.id)"
-                >
-                  {{ insurance.label }}
-                </button>
-              }
-            </div>
+        <div class="mt-5">
+          <span class="field-label">خيار التأمين</span>
+          <div class="segmented grid-cols-2" role="group" aria-label="خيار التأمين">
+            @for (insurance of fabmisrInsuranceOptions; track insurance.id) {
+              <button
+                type="button"
+                class="segmented-item px-1 py-2 text-center leading-snug"
+                [class.segmented-item-active]="store.fabmisrInsurance() === insurance.id"
+                [attr.aria-pressed]="store.fabmisrInsurance() === insurance.id"
+                (click)="selectFabmisrInsurance(insurance.id)"
+              >
+                {{ insurance.label }}
+              </button>
+            }
           </div>
         </div>
         <p class="field-hint">
-          يُحدَّد النظام تلقائياً حسب نسبة المقدم (50% أو أكثر = 50%/60%، وأقل = 20/10/40%) ويمكنك
-          تبديله يدوياً في أي وقت. ويُحدَّد سعر الفائدة من جدول FABMISR حسب التأمين والمدة ونوع العميل —
-          وخيار 60% بدون تأمين يتبع عمود التأمين الإجباري.
+          يُحدَّد نظام التمويل تلقائياً حسب نسبة المقدم: 50% أو أكثر = 50%/60%، وأقل = 20/10/40%، ويظهر
+          في مؤشر الفئة. ويُحدَّد سعر الفائدة من جدول FABMISR حسب التأمين والمدة ونوع العميل — وخيار
+          60% بدون تأمين يتبع عمود التأمين الإجباري.
         </p>
       }
 

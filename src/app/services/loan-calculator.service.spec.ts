@@ -365,6 +365,7 @@ describe('LoanCalculatorService', () => {
   });
 
   it('applies the exact FABMISR rate table for every program and insurance option', () => {
+    service.setCarPrice(1_000_000);
     service.setBank('fabmisr');
 
     expect(service.isFabmisr()).toBe(true);
@@ -407,8 +408,10 @@ describe('LoanCalculatorService', () => {
     ];
 
     for (const testCase of cases) {
-      service.setFabmisrProgram(testCase.program);
+      service.setDownPaymentPercent(testCase.program === '50/60' ? 60 : 30);
       service.setFabmisrInsurance(testCase.insurance);
+
+      expect(service.fabmisrProgram()).toBe(testCase.program);
 
       testCase.employee.forEach((expected, index) => {
         service.setApplicantType('employee');
@@ -431,9 +434,6 @@ describe('LoanCalculatorService', () => {
 
     expect(service.years()).toBe(5);
     expect(service.fabmisrProgram()).toBe('20/10/40');
-    expect(service.annualRate()).toBe(13.25);
-
-    service.setFabmisrProgram('20/10/40');
     expect(service.annualRate()).toBe(13.25);
 
     service.setManualRate(15.5);
@@ -488,7 +488,7 @@ describe('LoanCalculatorService', () => {
     expect(service.feePolicyNote()).toContain('التأمين الإجباري');
   });
 
-  it('auto-switches the FABMISR program with the down payment and allows manual selection', () => {
+  it('auto-derives the FABMISR program from car price and down payment', () => {
     service.setCarPrice(1_000_000);
     service.setBank('fabmisr');
 
@@ -497,11 +497,14 @@ describe('LoanCalculatorService', () => {
     service.setDownPayment(600_000);
     expect(service.downPaymentPercent()).toBeCloseTo(60, 6);
     expect(service.fabmisrProgram()).toBe('50/60');
+    expect(service.tierLabel()).toContain('50%/60%');
     expect(service.annualRate()).toBe(12.5);
+    expect(service.calculation().monthlyInstallment).toBeGreaterThan(0);
 
     service.setDownPayment(300_000);
     expect(service.downPaymentPercent()).toBeCloseTo(30, 6);
     expect(service.fabmisrProgram()).toBe('20/10/40');
+    expect(service.tierLabel()).toContain('20/10/40%');
     expect(service.annualRate()).toBe(13.25);
 
     service.setDownPaymentPercent(50);
@@ -513,17 +516,16 @@ describe('LoanCalculatorService', () => {
     expect(service.annualRate()).toBe(13.25);
 
     service.setDownPayment(600_000);
-    service.setFabmisrProgram('20/10/40');
+    expect(service.fabmisrProgram()).toBe('50/60');
+
+    service.setCarPrice(2_000_000);
+    expect(service.downPaymentPercent()).toBeCloseTo(30, 6);
     expect(service.fabmisrProgram()).toBe('20/10/40');
     expect(service.annualRate()).toBe(13.25);
 
     service.setYears(4);
     expect(service.fabmisrProgram()).toBe('20/10/40');
     expect(service.annualRate()).toBe(13);
-
-    service.setFabmisrProgram('50/60');
-    expect(service.fabmisrProgram()).toBe('50/60');
-    expect(service.annualRate()).toBe(12.25);
   });
 
   it('applies commercial vehicle fee policies for every bank', () => {
@@ -662,7 +664,7 @@ describe('LoanCalculatorService', () => {
     expect(service.manualRate()).toBeNull();
     expect(service.annualRate()).toBe(14.5);
     expect(service.adibInsured()).toBe(true);
-    expect(service.fabmisrProgram()).toBe('50/60');
+    expect(service.fabmisrProgram()).toBe('20/10/40');
     expect(service.fabmisrInsurance()).toBe('mandatory');
     expect(service.ready()).toBe(false);
   });

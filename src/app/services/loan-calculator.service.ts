@@ -54,8 +54,7 @@ export class LoanCalculatorService {
   /** ADIB passenger-car mandatory insurance choice (تأمين إجباري: نعم / لا). */
   readonly adibInsured = signal<boolean>(true);
 
-  /** FABMISR program tier and insurance option. */
-  readonly fabmisrProgram = signal<FabmisrProgram>('50/60');
+  /** FABMISR insurance option. */
   readonly fabmisrInsurance = signal<FabmisrInsuranceOption>('mandatory');
 
   private readonly _manualRate = signal<number | null>(null);
@@ -79,6 +78,11 @@ export class LoanCalculatorService {
 
     return (downPayment / price) * 100;
   });
+
+  /** FABMISR program tier derived automatically from the down payment percentage. */
+  readonly fabmisrProgram = computed<FabmisrProgram>(() =>
+    resolveFabmisrProgram(this.downPaymentPercent()),
+  );
 
   /** Detected pricing tier, or null when the down payment is below 25%. */
   readonly tier = computed<DownPaymentTier | null>(() =>
@@ -339,8 +343,6 @@ export class LoanCalculatorService {
       this.years.set(FABMISR_MAX_YEARS);
     }
 
-    this.syncFabmisrProgramToDownPayment();
-
     this.applyFeeDefaults();
     this._manualRate.set(null);
   }
@@ -368,7 +370,6 @@ export class LoanCalculatorService {
       this.applyFeeDefaults();
     }
 
-    this.syncFabmisrProgramToDownPayment();
     this.applyTableRateIfResolved(wasForcedManualRate);
   }
 
@@ -387,7 +388,6 @@ export class LoanCalculatorService {
       this.applyFeeDefaults();
     }
 
-    this.syncFabmisrProgramToDownPayment();
     this.applyTableRateIfResolved(wasForcedManualRate);
   }
 
@@ -416,15 +416,6 @@ export class LoanCalculatorService {
     }
 
     this.adibInsured.set(insured);
-    this._manualRate.set(null);
-  }
-
-  setFabmisrProgram(program: FabmisrProgram): void {
-    if (this.fabmisrProgram() === program) {
-      return;
-    }
-
-    this.fabmisrProgram.set(program);
     this._manualRate.set(null);
   }
 
@@ -491,7 +482,6 @@ export class LoanCalculatorService {
     this.downPayment.set(INITIAL_DOWN_PAYMENT);
     this.years.set(INITIAL_YEARS);
     this.adibInsured.set(true);
-    this.fabmisrProgram.set('50/60');
     this.fabmisrInsurance.set('mandatory');
     this._manualRate.set(null);
     this.adminFeeIsManual.set(false);
@@ -526,24 +516,6 @@ export class LoanCalculatorService {
   /** Manual rate entered only because the selected combination had no table value. */
   private isForcedManualRate(): boolean {
     return this._manualRate() !== null && this.tableRate() === null;
-  }
-
-  /**
-   * Keeps the FABMISR program aligned with the down payment level.
-   * Manual program changes stay active until the down payment changes.
-   */
-  private syncFabmisrProgramToDownPayment(): void {
-    if (!this.isFabmisr()) {
-      return;
-    }
-
-    const nextProgram = resolveFabmisrProgram(this.downPaymentPercent());
-    if (nextProgram === this.fabmisrProgram()) {
-      return;
-    }
-
-    this.fabmisrProgram.set(nextProgram);
-    this._manualRate.set(null);
   }
 
   /** Restores automatic pricing once a table value becomes available again. */
