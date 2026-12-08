@@ -60,7 +60,7 @@ export class LoanCalculatorService {
 
   private readonly _manualRate = signal<number | null>(null);
   private readonly _adminFeePercent = signal<number>(INITIAL_FEES.adminFeePercent);
-  private readonly _insurancePercent = signal<number>(INITIAL_FEES.insurancePercent);
+  private readonly _insurancePercent = signal<number | null>(INITIAL_FEES.insurancePercent);
 
   readonly manualRate = this._manualRate.asReadonly();
   readonly adminFeePercent = this._adminFeePercent.asReadonly();
@@ -156,6 +156,14 @@ export class LoanCalculatorService {
 
   readonly feesOverridden = computed<boolean>(
     () => this.adminFeeIsManual() || this.insuranceFeeIsManual(),
+  );
+
+  /**
+   * FABMISR mandatory insurance has no published fee in the rate sheet,
+   * so the field starts empty until the user enters a value manually.
+   */
+  readonly insuranceDefaultIsManualEntry = computed<boolean>(
+    () => this.isFabmisr() && this.fabmisrInsurance() === 'mandatory',
   );
 
   readonly isAutomaticRate = computed<boolean>(() =>
@@ -263,7 +271,7 @@ export class LoanCalculatorService {
     if (this.feesOverridden()) {
       return `نسب معدّلة يدوياً: مصاريف إدارية ${formatPercent(
         this.adminFeePercent(),
-      )}% • تأمين ${formatPercent(this.insurancePercent())}%`;
+      )}% • تأمين ${formatPercent(this.insurancePercent() ?? 0)}%`;
     }
 
     return getFeePolicyNote(
@@ -282,7 +290,7 @@ export class LoanCalculatorService {
     const years = this.years();
     const totalInstallments = years * 12;
     const adminFeePercent = clamp(this._adminFeePercent(), 0, MAX_PERCENT);
-    const insurancePercent = clamp(this._insurancePercent(), 0, MAX_PERCENT);
+    const insurancePercent = clamp(this._insurancePercent() ?? 0, 0, MAX_PERCENT);
 
     const totalInterest = loanPrincipal * (annualRate / MAX_PERCENT) * years;
     const totalPayable = loanPrincipal + totalInterest;
@@ -471,7 +479,7 @@ export class LoanCalculatorService {
   }
 
   resetInsuranceFee(): void {
-    this._insurancePercent.set(this.defaultFees().insurancePercent);
+    this._insurancePercent.set(this.resolveInsuranceDefault(this.defaultFees().insurancePercent));
     this.insuranceFeeIsManual.set(false);
   }
 
@@ -548,8 +556,13 @@ export class LoanCalculatorService {
   private applyFeeDefaults(): void {
     const defaults = this.defaultFees();
     this._adminFeePercent.set(defaults.adminFeePercent);
-    this._insurancePercent.set(defaults.insurancePercent);
+    this._insurancePercent.set(this.resolveInsuranceDefault(defaults.insurancePercent));
     this.adminFeeIsManual.set(false);
     this.insuranceFeeIsManual.set(false);
+  }
+
+  /** Uses an empty insurance field when FABMISR has no published default. */
+  private resolveInsuranceDefault(defaultValue: number): number | null {
+    return this.insuranceDefaultIsManualEntry() ? null : defaultValue;
   }
 }

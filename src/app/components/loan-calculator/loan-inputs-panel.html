@@ -523,9 +523,13 @@
               {{ formatPercent(store.defaultFees().adminFeePercent) }}%
             </span>
             • تأمين
-            <span class="num font-medium text-slate-600">
-              {{ formatPercent(store.defaultFees().insurancePercent) }}%
-            </span>
+            @if (store.insuranceDefaultIsManualEntry()) {
+              <span class="font-medium text-slate-600">إدخال يدوي</span>
+            } @else {
+              <span class="num font-medium text-slate-600">
+                {{ formatPercent(store.defaultFees().insurancePercent) }}%
+              </span>
+            }
           </span>
         </span>
         @if (store.feesOverridden()) {

@@ -372,7 +372,7 @@ describe('LoanCalculatorService', () => {
     expect(service.isAutomaticRate()).toBe(true);
     expect(service.minimumDownPaymentPercent()).toBe(20);
     expect(service.adminFeePercent()).toBe(0);
-    expect(service.insurancePercent()).toBe(0);
+    expect(service.insurancePercent()).toBeNull();
 
     const cases: ReadonlyArray<{
       program: FabmisrProgram;
@@ -456,7 +456,8 @@ describe('LoanCalculatorService', () => {
     service.setBank('fabmisr');
 
     expect(service.adminFeePercent()).toBe(0);
-    expect(service.insurancePercent()).toBe(0);
+    expect(service.insurancePercent()).toBeNull();
+    expect(service.insuranceDefaultIsManualEntry()).toBe(true);
     expect(service.feesOverridden()).toBe(false);
 
     service.setAdminFeePercent(1.5);
@@ -471,16 +472,19 @@ describe('LoanCalculatorService', () => {
     expect(service.insurancePercent()).toBe(2);
     service.resetInsuranceFee();
     expect(service.insuranceFeeIsManual()).toBe(false);
-    expect(service.insurancePercent()).toBe(0);
+    expect(service.insurancePercent()).toBeNull();
 
     service.setInsurancePercent(2);
     service.setFabmisrInsurance('gift');
     expect(service.insurancePercent()).toBe(0);
     expect(service.insuranceFeeIsManual()).toBe(false);
+    expect(service.insuranceDefaultIsManualEntry()).toBe(false);
     expect(service.feePolicyNote()).toContain('تأمين هدية');
 
     service.setFabmisrInsurance('mandatory');
-    expect(service.insurancePercent()).toBe(0);
+    expect(service.insurancePercent()).toBeNull();
+    expect(service.insuranceFeeIsManual()).toBe(false);
+    expect(service.insuranceDefaultIsManualEntry()).toBe(true);
     expect(service.feePolicyNote()).toContain('التأمين الإجباري');
   });
 
