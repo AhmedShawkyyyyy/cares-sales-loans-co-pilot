@@ -71,6 +71,9 @@
           @if (store.isAdibPassenger()) {
             • التأمين الإجباري: {{ store.adibInsured() ? 'نعم' : 'لا' }}
           }
+          @if (store.isFabmisrPassenger()) {
+            • برنامج {{ fabmisrProgramLabel() }} • {{ fabmisrInsuranceLabel() }}
+          }
         </p>
 
         <div

@@ -117,6 +117,48 @@
         </div>
       </div>
 
+      @if (store.isFabmisr()) {
+        <div class="mt-5 grid gap-5 sm:grid-cols-2">
+          <div>
+            <span class="field-label">نظام التمويل</span>
+            <div class="segmented grid-cols-2" role="group" aria-label="نظام تمويل FABMISR">
+              @for (program of fabmisrPrograms; track program.id) {
+                <button
+                  type="button"
+                  class="segmented-item num"
+                  [class.segmented-item-active]="store.fabmisrProgram() === program.id"
+                  [attr.aria-pressed]="store.fabmisrProgram() === program.id"
+                  (click)="selectFabmisrProgram(program.id)"
+                >
+                  {{ program.label }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <div>
+            <span class="field-label">خيار التأمين</span>
+            <div class="segmented grid-cols-2" role="group" aria-label="خيار التأمين">
+              @for (insurance of fabmisrInsuranceOptions; track insurance.id) {
+                <button
+                  type="button"
+                  class="segmented-item px-1 py-2 text-center leading-snug"
+                  [class.segmented-item-active]="store.fabmisrInsurance() === insurance.id"
+                  [attr.aria-pressed]="store.fabmisrInsurance() === insurance.id"
+                  (click)="selectFabmisrInsurance(insurance.id)"
+                >
+                  {{ insurance.label }}
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+        <p class="field-hint">
+          يُحدَّد سعر الفائدة تلقائياً للسيارات الملاكي من جدول FABMISR حسب النظام والتأمين والمدة ونوع
+          العميل — وخيار 60% بدون تأمين يتبع عمود التأمين الإجباري.
+        </p>
+      }
+
       @if (store.isAdibPassenger()) {
         <div class="mt-5">
           <span class="field-label">تأمين إجباري</span>
@@ -263,7 +305,7 @@
           role="group"
           aria-label="مدة القرض بالسنوات"
         >
-          @for (term of loanTerms; track term) {
+          @for (term of loanTerms(); track term) {
             <button
               type="button"
               class="duration-btn"
@@ -275,6 +317,9 @@
             </button>
           }
         </div>
+        @if (store.isFabmisr()) {
+          <p class="field-hint">مدة القسط متاحة من سنة إلى 5 سنوات لجدول FABMISR.</p>
+        }
       </div>
 
       <div class="mt-6">

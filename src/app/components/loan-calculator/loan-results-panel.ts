@@ -9,6 +9,8 @@ import {
 import {
   getApplicantTypeOption,
   getBankOption,
+  getFabmisrInsuranceOption,
+  getFabmisrProgramOption,
   getVehicleTypeOption,
 } from '../../data/banks-rates.data';
 import { CopyState } from '../../models/loan.models';
@@ -38,6 +40,14 @@ export class LoanResultsPanelComponent implements OnDestroy {
     () => getApplicantTypeOption(this.store.applicantType()).label,
   );
 
+  protected readonly fabmisrProgramLabel = computed<string>(
+    () => getFabmisrProgramOption(this.store.fabmisrProgram()).label,
+  );
+
+  protected readonly fabmisrInsuranceLabel = computed<string>(
+    () => getFabmisrInsuranceOption(this.store.fabmisrInsurance()).label,
+  );
+
   protected readonly rateSourceLabel = computed<string>(() => {
     if (this.store.rateOverridden()) {
       return 'معدّل يدوياً';
@@ -51,6 +61,8 @@ export class LoanResultsPanelComponent implements OnDestroy {
           return 'جدول ADIB';
         case 'abe':
           return 'جدول البنك الزراعي';
+        case 'fabmisr':
+          return 'جدول FABMISR';
         default:
           return 'جدول البنك';
       }

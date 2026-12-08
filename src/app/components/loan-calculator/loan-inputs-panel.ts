@@ -2,11 +2,21 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import {
   APPLICANT_TYPES,
   BANKS,
+  FABMISR_INSURANCE_OPTIONS,
+  FABMISR_PROGRAMS,
+  FABMISR_TERMS,
   LOAN_TERMS,
   VEHICLE_TYPES,
   getQuickPercentOptions,
 } from '../../data/banks-rates.data';
-import { ApplicantType, BankId, LoanTermYears, VehicleType } from '../../models/loan.models';
+import {
+  ApplicantType,
+  BankId,
+  FabmisrInsuranceOption,
+  FabmisrProgram,
+  LoanTermYears,
+  VehicleType,
+} from '../../models/loan.models';
 import { LoanCalculatorService } from '../../services/loan-calculator.service';
 import { formatAmount, formatPercent } from '../../utils/format.utils';
 import { CurrencyInputComponent } from '../shared/currency-input/currency-input.component';
@@ -24,7 +34,12 @@ export class LoanInputsPanelComponent {
   protected readonly vehicleTypes = VEHICLE_TYPES;
   protected readonly banks = BANKS;
   protected readonly applicantTypes = APPLICANT_TYPES;
-  protected readonly loanTerms = LOAN_TERMS;
+  protected readonly fabmisrPrograms = FABMISR_PROGRAMS;
+  protected readonly fabmisrInsuranceOptions = FABMISR_INSURANCE_OPTIONS;
+
+  protected readonly loanTerms = computed<readonly LoanTermYears[]>(() =>
+    this.store.isFabmisr() ? FABMISR_TERMS : LOAN_TERMS,
+  );
 
   protected readonly quickPercents = computed<readonly number[]>(() =>
     getQuickPercentOptions(this.store.bankId(), this.store.vehicleType()),
@@ -39,6 +54,14 @@ export class LoanInputsPanelComponent {
 
   protected selectApplicant(applicantType: ApplicantType): void {
     this.store.setApplicantType(applicantType);
+  }
+
+  protected selectFabmisrProgram(program: FabmisrProgram): void {
+    this.store.setFabmisrProgram(program);
+  }
+
+  protected selectFabmisrInsurance(insurance: FabmisrInsuranceOption): void {
+    this.store.setFabmisrInsurance(insurance);
   }
 
   protected selectBank(event: Event): void {

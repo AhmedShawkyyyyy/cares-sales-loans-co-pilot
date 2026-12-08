@@ -1,3 +1,4 @@
+import { FabmisrInsuranceOption, FabmisrProgram, FabmisrTenure } from '../models/loan.models';
 import { LoanCalculatorService } from './loan-calculator.service';
 
 describe('LoanCalculatorService', () => {
@@ -363,6 +364,93 @@ describe('LoanCalculatorService', () => {
     expect(service.annualRate()).toBe(17.64);
   });
 
+  it('applies the exact FABMISR rate table for every program and insurance option', () => {
+    service.setBank('fabmisr');
+
+    expect(service.isFabmisr()).toBe(true);
+    expect(service.isFabmisrPassenger()).toBe(true);
+    expect(service.isAutomaticRate()).toBe(true);
+    expect(service.minimumDownPaymentPercent()).toBe(20);
+    expect(service.adminFeePercent()).toBe(1.5);
+    expect(service.insurancePercent()).toBe(2);
+
+    const cases: ReadonlyArray<{
+      program: FabmisrProgram;
+      insurance: FabmisrInsuranceOption;
+      employee: readonly number[];
+      selfEmployed: readonly number[];
+    }> = [
+      {
+        program: '50/60',
+        insurance: 'mandatory',
+        employee: [11.6, 11.9, 12, 12.25, 12.5],
+        selfEmployed: [12.25, 12.5, 12.75, 13, 13.25],
+      },
+      {
+        program: '50/60',
+        insurance: 'gift',
+        employee: [12.43, 12.7, 12.9, 13.18, 13.4],
+        selfEmployed: [13, 13.2, 13.3, 13.6, 13.9],
+      },
+      {
+        program: '20/10/40',
+        insurance: 'mandatory',
+        employee: [12.25, 12.5, 12.75, 13, 13.25],
+        selfEmployed: [12.7, 13, 13.25, 13.5, 13.7],
+      },
+      {
+        program: '20/10/40',
+        insurance: 'gift',
+        employee: [13, 13.2, 13.3, 13.6, 13.9],
+        selfEmployed: [13.9, 14, 14.25, 14.4, 14.8],
+      },
+    ];
+
+    for (const testCase of cases) {
+      service.setFabmisrProgram(testCase.program);
+      service.setFabmisrInsurance(testCase.insurance);
+
+      testCase.employee.forEach((expected, index) => {
+        service.setApplicantType('employee');
+        service.setYears((index + 1) as FabmisrTenure);
+        expect(service.annualRate()).toBe(expected);
+      });
+
+      testCase.selfEmployed.forEach((expected, index) => {
+        service.setApplicantType('selfEmployed');
+        service.setYears((index + 1) as FabmisrTenure);
+        expect(service.annualRate()).toBe(expected);
+      });
+    }
+  });
+
+  it('limits FABMISR tenure to 5 years and clears manual rates on option changes', () => {
+    seedEbankQuote();
+    service.setYears(8);
+    service.setBank('fabmisr');
+
+    expect(service.years()).toBe(5);
+    expect(service.annualRate()).toBe(12.5);
+
+    service.setFabmisrProgram('20/10/40');
+    expect(service.annualRate()).toBe(13.25);
+
+    service.setManualRate(15.5);
+    expect(service.rateOverridden()).toBe(true);
+
+    service.setFabmisrInsurance('gift');
+    expect(service.manualRate()).toBeNull();
+    expect(service.annualRate()).toBe(13.9);
+
+    service.setYears(7);
+    expect(service.years()).toBe(5);
+
+    service.setVehicleType('quarterTruck');
+    expect(service.isFabmisrPassenger()).toBe(false);
+    expect(service.isAutomaticRate()).toBe(false);
+    expect(service.rateMissing()).toBe(true);
+  });
+
   it('applies commercial vehicle fee policies for every bank', () => {
     service.setVehicleType('quarterTruck');
     expect(service.isAutomaticRate()).toBe(false);
@@ -499,6 +587,8 @@ describe('LoanCalculatorService', () => {
     expect(service.manualRate()).toBeNull();
     expect(service.annualRate()).toBe(14.5);
     expect(service.adibInsured()).toBe(true);
+    expect(service.fabmisrProgram()).toBe('50/60');
+    expect(service.fabmisrInsurance()).toBe('mandatory');
     expect(service.ready()).toBe(false);
   });
 });

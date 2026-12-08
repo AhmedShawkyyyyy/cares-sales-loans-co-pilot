@@ -4,16 +4,21 @@ import {
   ApplicantType,
   BankId,
   DownPaymentTier,
+  FabmisrInsuranceOption,
+  FabmisrProgram,
   LoanCalculation,
   LoanTermYears,
   VehicleType,
 } from '../models/loan.models';
 import {
+  FABMISR_MAX_YEARS,
   getAbeCommercialRate,
   getAdibCommercialRate,
   getAdibPassengerRate,
   getDefaultFees,
   getEbankRate,
+  getFabmisrProgramOption,
+  getFabmisrRate,
   getFeePolicyNote,
   getMinDownPaymentPercent,
   getTierOption,
@@ -47,6 +52,10 @@ export class LoanCalculatorService {
 
   /** ADIB passenger-car mandatory insurance choice (تأمين إجباري: نعم / لا). */
   readonly adibInsured = signal<boolean>(true);
+
+  /** FABMISR program tier and insurance option. */
+  readonly fabmisrProgram = signal<FabmisrProgram>('50/60');
+  readonly fabmisrInsurance = signal<FabmisrInsuranceOption>('mandatory');
 
   private readonly _manualRate = signal<number | null>(null);
   private readonly _adminFeePercent = signal<number>(INITIAL_FEES.adminFeePercent);
@@ -83,6 +92,14 @@ export class LoanCalculatorService {
     () => this.bankId() === 'adib' && this.vehicleType() === 'passenger',
   );
 
+  /** True when FABMISR is the selected bank. */
+  readonly isFabmisr = computed<boolean>(() => this.bankId() === 'fabmisr');
+
+  /** FABMISR passenger cars use the program / insurance rate table. */
+  readonly isFabmisrPassenger = computed<boolean>(
+    () => this.isFabmisr() && this.vehicleType() === 'passenger',
+  );
+
   /** ADIB passenger tier derived from the current down payment percentage. */
   readonly adibPassengerTier = computed<AdibPassengerTier | null>(() =>
     this.isAdibPassenger() ? resolveAdibPassengerTier(this.downPaymentPercent()) : null,
@@ -110,6 +127,10 @@ export class LoanCalculatorService {
       }
 
       return this.downPaymentPercent() >= 50 ? 'فئة 50% فأكثر' : 'فئة 20%';
+    }
+
+    if (this.bankId() === 'fabmisr') {
+      return `برنامج ${getFabmisrProgramOption(this.fabmisrProgram()).label}`;
     }
 
     return getTierOption(this.effectiveTier()).label;
@@ -162,6 +183,15 @@ export class LoanCalculatorService {
       return getAbeCommercialRate(years);
     }
 
+    if (bankId === 'fabmisr' && vehicleType === 'passenger') {
+      return getFabmisrRate(
+        this.fabmisrProgram(),
+        this.fabmisrInsurance(),
+        years,
+        this.applicantType(),
+      );
+    }
+
     return null;
   });
 
@@ -211,6 +241,10 @@ export class LoanCalculatorService {
 
     if (bankId === 'abe') {
       return 'جدول البنك الزراعي يغطي من 1 إلى 7 سنوات — أدخل سعر الفائدة يدوياً.';
+    }
+
+    if (bankId === 'fabmisr') {
+      return 'جدول FABMISR يغطي من سنة إلى 5 سنوات فقط — أدخل سعر الفائدة يدوياً.';
     }
 
     return 'لا يتوفر سعر تلقائي لهذه التركيبة — أدخل سعر الفائدة يدوياً.';
@@ -281,6 +315,11 @@ export class LoanCalculatorService {
     }
 
     this.bankId.set(bankId);
+
+    if (bankId === 'fabmisr' && this.years() > FABMISR_MAX_YEARS) {
+      this.years.set(FABMISR_MAX_YEARS);
+    }
+
     this.applyFeeDefaults();
     this._manualRate.set(null);
   }
@@ -342,7 +381,9 @@ export class LoanCalculatorService {
 
   setYears(years: LoanTermYears): void {
     const wasForcedManualRate = this.isForcedManualRate();
-    this.years.set(years);
+    const nextYears =
+      this.bankId() === 'fabmisr' && years > FABMISR_MAX_YEARS ? FABMISR_MAX_YEARS : years;
+    this.years.set(nextYears);
     this.applyTableRateIfResolved(wasForcedManualRate);
   }
 
@@ -352,6 +393,24 @@ export class LoanCalculatorService {
     }
 
     this.adibInsured.set(insured);
+    this._manualRate.set(null);
+  }
+
+  setFabmisrProgram(program: FabmisrProgram): void {
+    if (this.fabmisrProgram() === program) {
+      return;
+    }
+
+    this.fabmisrProgram.set(program);
+    this._manualRate.set(null);
+  }
+
+  setFabmisrInsurance(insurance: FabmisrInsuranceOption): void {
+    if (this.fabmisrInsurance() === insurance) {
+      return;
+    }
+
+    this.fabmisrInsurance.set(insurance);
     this._manualRate.set(null);
   }
 
@@ -408,6 +467,8 @@ export class LoanCalculatorService {
     this.downPayment.set(INITIAL_DOWN_PAYMENT);
     this.years.set(INITIAL_YEARS);
     this.adibInsured.set(true);
+    this.fabmisrProgram.set('50/60');
+    this.fabmisrInsurance.set('mandatory');
     this._manualRate.set(null);
     this.adminFeeIsManual.set(false);
     this.insuranceFeeIsManual.set(false);

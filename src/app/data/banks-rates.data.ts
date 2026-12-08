@@ -9,6 +9,12 @@ import {
   DownPaymentTier,
   DownPaymentTierOption,
   EbankRateTable,
+  FabmisrInsuranceOption,
+  FabmisrInsuranceOptionItem,
+  FabmisrProgram,
+  FabmisrProgramOption,
+  FabmisrRateTable,
+  FabmisrTenure,
   FeeDefaults,
   LoanTermYears,
   RateRow,
@@ -19,6 +25,10 @@ import {
 
 export const MIN_DOWN_PAYMENT_PERCENT = 25;
 export const ADIB_MIN_DOWN_PAYMENT_PERCENT = 20;
+export const FABMISR_MIN_DOWN_PAYMENT_PERCENT = 20;
+
+/** FABMISR tenures published in the rates table. */
+export const FABMISR_MAX_YEARS = 5;
 
 export const VEHICLE_TYPES: readonly VehicleTypeOption[] = [
   { id: 'passenger', label: 'ملاكي', description: 'سيارة ركوب خاصة' },
@@ -51,12 +61,30 @@ export const BANKS: readonly BankOption[] = [
     shortName: 'الكويت الوطني',
     englishName: 'NBK',
   },
+  {
+    id: 'fabmisr',
+    name: 'بنك أبوظبي الأول (FABMISR)',
+    shortName: 'أبوظبي الأول',
+    englishName: 'FABMISR',
+  },
 ];
 
 export const APPLICANT_TYPES: readonly ApplicantTypeOption[] = [
   { id: 'employee', label: 'موظف', description: 'راتب ثابت / تحويل بنكي' },
   { id: 'selfEmployed', label: 'صاحب عمل', description: 'نشاط تجاري / حر' },
 ];
+
+export const FABMISR_PROGRAMS: readonly FabmisrProgramOption[] = [
+  { id: '50/60', label: '50%/60%' },
+  { id: '20/10/40', label: '20/10/40%' },
+];
+
+export const FABMISR_INSURANCE_OPTIONS: readonly FabmisrInsuranceOptionItem[] = [
+  { id: 'mandatory', label: 'تأمين إجباري' },
+  { id: 'gift', label: 'تأمين هدية طول مدة القسط' },
+];
+
+export const FABMISR_TERMS: readonly LoanTermYears[] = [1, 2, 3, 4, 5];
 
 export const DOWN_PAYMENT_TIERS: readonly DownPaymentTierOption[] = [
   {
@@ -135,6 +163,46 @@ export const EBANK_PASSENGER_RATES: EbankRateTable = {
     6: { employee: 13.15, selfEmployed: 13.85 },
     7: { employee: 13.5, selfEmployed: 14.2 },
     8: { employee: 13.8, selfEmployed: 14.55 },
+  },
+};
+
+/**
+ * FABMISR passenger-car annual rate matrix (ملاكي), excluding the
+ * certificate-backed financing products.
+ * Rows are program tiers and insurance options; columns are tenures.
+ */
+export const FABMISR_RATES: FabmisrRateTable = {
+  '50/60': {
+    mandatory: {
+      1: { employee: 11.6, selfEmployed: 12.25 },
+      2: { employee: 11.9, selfEmployed: 12.5 },
+      3: { employee: 12, selfEmployed: 12.75 },
+      4: { employee: 12.25, selfEmployed: 13 },
+      5: { employee: 12.5, selfEmployed: 13.25 },
+    },
+    gift: {
+      1: { employee: 12.43, selfEmployed: 13 },
+      2: { employee: 12.7, selfEmployed: 13.2 },
+      3: { employee: 12.9, selfEmployed: 13.3 },
+      4: { employee: 13.18, selfEmployed: 13.6 },
+      5: { employee: 13.4, selfEmployed: 13.9 },
+    },
+  },
+  '20/10/40': {
+    mandatory: {
+      1: { employee: 12.25, selfEmployed: 12.7 },
+      2: { employee: 12.5, selfEmployed: 13 },
+      3: { employee: 12.75, selfEmployed: 13.25 },
+      4: { employee: 13, selfEmployed: 13.5 },
+      5: { employee: 13.25, selfEmployed: 13.7 },
+    },
+    gift: {
+      1: { employee: 13, selfEmployed: 13.9 },
+      2: { employee: 13.2, selfEmployed: 14 },
+      3: { employee: 13.3, selfEmployed: 14.25 },
+      4: { employee: 13.6, selfEmployed: 14.4 },
+      5: { employee: 13.9, selfEmployed: 14.8 },
+    },
   },
 };
 
@@ -220,12 +288,14 @@ const COMMERCIAL_FEES: Record<BankId, FeeDefaults> = {
   adib: { adminFeePercent: 1.5, insurancePercent: 2.0 },
   abe: { adminFeePercent: 2.0, insurancePercent: 2.0 },
   nbk: { adminFeePercent: 1.5, insurancePercent: 2.0 },
+  fabmisr: { adminFeePercent: 1.5, insurancePercent: 2.0 },
 };
 
 const PASSENGER_STANDARD_FEES: Record<Exclude<BankId, 'ebank'>, FeeDefaults> = {
   adib: { adminFeePercent: 1.5, insurancePercent: 2.0 },
   abe: { adminFeePercent: 2.0, insurancePercent: 2.0 },
   nbk: { adminFeePercent: 1.5, insurancePercent: 2.0 },
+  fabmisr: { adminFeePercent: 1.5, insurancePercent: 2.0 },
 };
 
 const EBANK_PASSENGER_FEES: Record<DownPaymentTier, FeeDefaults> = {
@@ -273,6 +343,19 @@ export function getVehicleTypeOption(vehicleType: VehicleType): VehicleTypeOptio
 
 export function getApplicantTypeOption(applicantType: ApplicantType): ApplicantTypeOption {
   return APPLICANT_TYPES.find((applicant) => applicant.id === applicantType) ?? APPLICANT_TYPES[0];
+}
+
+export function getFabmisrProgramOption(program: FabmisrProgram): FabmisrProgramOption {
+  return FABMISR_PROGRAMS.find((option) => option.id === program) ?? FABMISR_PROGRAMS[0];
+}
+
+export function getFabmisrInsuranceOption(
+  insurance: FabmisrInsuranceOption,
+): FabmisrInsuranceOptionItem {
+  return (
+    FABMISR_INSURANCE_OPTIONS.find((option) => option.id === insurance) ??
+    FABMISR_INSURANCE_OPTIONS[0]
+  );
 }
 
 /**
@@ -338,6 +421,10 @@ export function getEbankRate(
 export function getMinDownPaymentPercent(bankId: BankId): number {
   if (bankId === 'adib') {
     return ADIB_MIN_DOWN_PAYMENT_PERCENT;
+  }
+
+  if (bankId === 'fabmisr') {
+    return FABMISR_MIN_DOWN_PAYMENT_PERCENT;
   }
 
   return MIN_DOWN_PAYMENT_PERCENT;
@@ -418,6 +505,25 @@ export function getAbeCommercialRate(years: LoanTermYears): number | null {
   return ABE_COMMERCIAL_RATES[years] ?? null;
 }
 
+/** FABMISR passenger annual rate for a program / insurance / tenure combination. */
+export function getFabmisrRate(
+  program: FabmisrProgram,
+  insurance: FabmisrInsuranceOption,
+  years: LoanTermYears,
+  applicantType: ApplicantType,
+): number | null {
+  if (years > FABMISR_MAX_YEARS) {
+    return null;
+  }
+
+  const row: RateRow | undefined = FABMISR_RATES[program][insurance][years as FabmisrTenure];
+  if (row === undefined) {
+    return null;
+  }
+
+  return applicantType === 'employee' ? row.employee : row.selfEmployed;
+}
+
 /** Whether the current bank / vehicle combination has an automatic rate table. */
 export function usesAutomaticRate(bankId: BankId, vehicleType: VehicleType): boolean {
   if (bankId === 'ebank') {
@@ -430,6 +536,10 @@ export function usesAutomaticRate(bankId: BankId, vehicleType: VehicleType): boo
 
   if (bankId === 'abe') {
     return vehicleType !== 'passenger';
+  }
+
+  if (bankId === 'fabmisr') {
+    return vehicleType === 'passenger';
   }
 
   return false;
@@ -446,6 +556,10 @@ export function getQuickPercentOptions(
 
   if (bankId === 'adib') {
     return [20, 30, 40, 50];
+  }
+
+  if (bankId === 'fabmisr' && vehicleType === 'passenger') {
+    return [20, 30, 40, 50, 60];
   }
 
   return [25, 35, 40, 50];
