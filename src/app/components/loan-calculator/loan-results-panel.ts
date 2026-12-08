@@ -108,26 +108,42 @@ export class LoanResultsPanelComponent implements OnDestroy {
 
   private async writeToClipboard(text: string): Promise<void> {
     if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return;
+      try {
+        await navigator.clipboard.writeText(text);
+        return;
+      } catch {
+        // Permission denied or unsupported: use the off-screen fallback below.
+      }
     }
 
+    // Keep the helper element off-screen and tiny so it can never render as a
+    // full-screen layer (a known issue on iOS Safari when copying over HTTP).
     const textarea = document.createElement('textarea');
     textarea.value = text;
     textarea.setAttribute('readonly', '');
+    textarea.setAttribute('aria-hidden', 'true');
+    textarea.setAttribute('tabindex', '-1');
+    textarea.setAttribute('inputmode', 'none');
+    textarea.setAttribute('autocomplete', 'off');
     textarea.style.position = 'fixed';
-    textarea.style.inset = '0';
+    textarea.style.top = '-1000px';
+    textarea.style.left = '-1000px';
+    textarea.style.width = '1px';
+    textarea.style.height = '1px';
     textarea.style.opacity = '0';
+    textarea.style.pointerEvents = 'none';
+    textarea.style.fontSize = '16px';
     document.body.appendChild(textarea);
-    textarea.select();
 
     try {
+      textarea.select();
+      textarea.setSelectionRange(0, text.length);
       const copied = document.execCommand('copy');
       if (!copied) {
         throw new Error('Clipboard copy was rejected.');
       }
     } finally {
-      document.body.removeChild(textarea);
+      textarea.remove();
     }
   }
 
