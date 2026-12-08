@@ -288,14 +288,14 @@ const COMMERCIAL_FEES: Record<BankId, FeeDefaults> = {
   adib: { adminFeePercent: 1.5, insurancePercent: 2.0 },
   abe: { adminFeePercent: 2.0, insurancePercent: 2.0 },
   nbk: { adminFeePercent: 1.5, insurancePercent: 2.0 },
-  fabmisr: { adminFeePercent: 1.5, insurancePercent: 2.0 },
+  fabmisr: { adminFeePercent: 0, insurancePercent: 0 },
 };
 
 const PASSENGER_STANDARD_FEES: Record<Exclude<BankId, 'ebank'>, FeeDefaults> = {
   adib: { adminFeePercent: 1.5, insurancePercent: 2.0 },
   abe: { adminFeePercent: 2.0, insurancePercent: 2.0 },
   nbk: { adminFeePercent: 1.5, insurancePercent: 2.0 },
-  fabmisr: { adminFeePercent: 1.5, insurancePercent: 2.0 },
+  fabmisr: { adminFeePercent: 0, insurancePercent: 0 },
 };
 
 const EBANK_PASSENGER_FEES: Record<DownPaymentTier, FeeDefaults> = {
@@ -303,6 +303,16 @@ const EBANK_PASSENGER_FEES: Record<DownPaymentTier, FeeDefaults> = {
   tier35: { adminFeePercent: 0, insurancePercent: 0 },
   tier40: { adminFeePercent: 0, insurancePercent: 0 },
   tier50: { adminFeePercent: 0, insurancePercent: 0 },
+};
+
+/**
+ * FABMISR fees are not part of the rate sheet. Admin fees default to 0%,
+ * and the insurance percentage stays at 0% until entered manually. Gift
+ * insurance is explicitly free for the whole installment period.
+ */
+const FABMISR_FEES: Record<FabmisrInsuranceOption, FeeDefaults> = {
+  mandatory: { adminFeePercent: 0, insurancePercent: 0 },
+  gift: { adminFeePercent: 0, insurancePercent: 0 },
 };
 
 /**
@@ -358,6 +368,13 @@ export function getFabmisrInsuranceOption(
   );
 }
 
+/** Matches the FABMISR program tier to the current down payment percentage. */
+export function resolveFabmisrProgram(downPaymentPercent: number): FabmisrProgram {
+  return Number.isFinite(downPaymentPercent) && downPaymentPercent >= 50 - 1e-9
+    ? '50/60'
+    : '20/10/40';
+}
+
 /**
  * Returns the default admin and insurance percentages for a specific
  * bank / vehicle / down payment tier combination.
@@ -366,6 +383,7 @@ export function getDefaultFees(
   bankId: BankId,
   vehicleType: VehicleType,
   tier: DownPaymentTier,
+  fabmisrInsurance: FabmisrInsuranceOption = 'mandatory',
 ): FeeDefaults {
   if (vehicleType !== 'passenger') {
     return COMMERCIAL_FEES[bankId];
@@ -373,6 +391,10 @@ export function getDefaultFees(
 
   if (bankId === 'ebank') {
     return EBANK_PASSENGER_FEES[tier];
+  }
+
+  if (bankId === 'fabmisr') {
+    return FABMISR_FEES[fabmisrInsurance];
   }
 
   return PASSENGER_STANDARD_FEES[bankId];
@@ -385,6 +407,7 @@ export function getFeePolicyNote(
   bankId: BankId,
   vehicleType: VehicleType,
   tier: DownPaymentTier,
+  fabmisrInsurance: FabmisrInsuranceOption = 'mandatory',
 ): string {
   if (vehicleType !== 'passenger') {
     const fees = COMMERCIAL_FEES[bankId];
@@ -397,6 +420,12 @@ export function getFeePolicyNote(
     return tier === 'tier25'
       ? 'بدون مصاريف إدارية • تأمين إجباري 2%'
       : 'بدون مصاريف إدارية • بدون تأمين';
+  }
+
+  if (bankId === 'fabmisr') {
+    return fabmisrInsurance === 'gift'
+      ? 'بدون مصاريف إدارية • تأمين هدية طول مدة القسط 0%'
+      : 'بدون مصاريف إدارية • نسبة التأمين الإجباري قابلة للتعديل يدوياً';
   }
 
   const fees = PASSENGER_STANDARD_FEES[bankId];

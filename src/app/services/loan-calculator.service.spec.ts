@@ -371,8 +371,8 @@ describe('LoanCalculatorService', () => {
     expect(service.isFabmisrPassenger()).toBe(true);
     expect(service.isAutomaticRate()).toBe(true);
     expect(service.minimumDownPaymentPercent()).toBe(20);
-    expect(service.adminFeePercent()).toBe(1.5);
-    expect(service.insurancePercent()).toBe(2);
+    expect(service.adminFeePercent()).toBe(0);
+    expect(service.insurancePercent()).toBe(0);
 
     const cases: ReadonlyArray<{
       program: FabmisrProgram;
@@ -430,7 +430,8 @@ describe('LoanCalculatorService', () => {
     service.setBank('fabmisr');
 
     expect(service.years()).toBe(5);
-    expect(service.annualRate()).toBe(12.5);
+    expect(service.fabmisrProgram()).toBe('20/10/40');
+    expect(service.annualRate()).toBe(13.25);
 
     service.setFabmisrProgram('20/10/40');
     expect(service.annualRate()).toBe(13.25);
@@ -449,6 +450,76 @@ describe('LoanCalculatorService', () => {
     expect(service.isFabmisrPassenger()).toBe(false);
     expect(service.isAutomaticRate()).toBe(false);
     expect(service.rateMissing()).toBe(true);
+  });
+
+  it('uses zero FABMISR fee defaults while keeping both fields editable', () => {
+    service.setBank('fabmisr');
+
+    expect(service.adminFeePercent()).toBe(0);
+    expect(service.insurancePercent()).toBe(0);
+    expect(service.feesOverridden()).toBe(false);
+
+    service.setAdminFeePercent(1.5);
+    expect(service.adminFeeIsManual()).toBe(true);
+    expect(service.adminFeePercent()).toBe(1.5);
+    service.resetAdminFee();
+    expect(service.adminFeeIsManual()).toBe(false);
+    expect(service.adminFeePercent()).toBe(0);
+
+    service.setInsurancePercent(2);
+    expect(service.insuranceFeeIsManual()).toBe(true);
+    expect(service.insurancePercent()).toBe(2);
+    service.resetInsuranceFee();
+    expect(service.insuranceFeeIsManual()).toBe(false);
+    expect(service.insurancePercent()).toBe(0);
+
+    service.setInsurancePercent(2);
+    service.setFabmisrInsurance('gift');
+    expect(service.insurancePercent()).toBe(0);
+    expect(service.insuranceFeeIsManual()).toBe(false);
+    expect(service.feePolicyNote()).toContain('تأمين هدية');
+
+    service.setFabmisrInsurance('mandatory');
+    expect(service.insurancePercent()).toBe(0);
+    expect(service.feePolicyNote()).toContain('التأمين الإجباري');
+  });
+
+  it('auto-switches the FABMISR program with the down payment and allows manual selection', () => {
+    service.setCarPrice(1_000_000);
+    service.setBank('fabmisr');
+
+    expect(service.fabmisrProgram()).toBe('20/10/40');
+
+    service.setDownPayment(600_000);
+    expect(service.downPaymentPercent()).toBeCloseTo(60, 6);
+    expect(service.fabmisrProgram()).toBe('50/60');
+    expect(service.annualRate()).toBe(12.5);
+
+    service.setDownPayment(300_000);
+    expect(service.downPaymentPercent()).toBeCloseTo(30, 6);
+    expect(service.fabmisrProgram()).toBe('20/10/40');
+    expect(service.annualRate()).toBe(13.25);
+
+    service.setDownPaymentPercent(50);
+    expect(service.fabmisrProgram()).toBe('50/60');
+    expect(service.annualRate()).toBe(12.5);
+
+    service.setDownPayment(499_999);
+    expect(service.fabmisrProgram()).toBe('20/10/40');
+    expect(service.annualRate()).toBe(13.25);
+
+    service.setDownPayment(600_000);
+    service.setFabmisrProgram('20/10/40');
+    expect(service.fabmisrProgram()).toBe('20/10/40');
+    expect(service.annualRate()).toBe(13.25);
+
+    service.setYears(4);
+    expect(service.fabmisrProgram()).toBe('20/10/40');
+    expect(service.annualRate()).toBe(13);
+
+    service.setFabmisrProgram('50/60');
+    expect(service.fabmisrProgram()).toBe('50/60');
+    expect(service.annualRate()).toBe(12.25);
   });
 
   it('applies commercial vehicle fee policies for every bank', () => {
